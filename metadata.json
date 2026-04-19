@@ -1,0 +1,5 @@
+{
+  "name": "PharmaTrack",
+  "description": "A comprehensive drug shop management system for monitoring stock, sales, and profits with automated summaries.",
+  "requestFramePermissions": []
+}

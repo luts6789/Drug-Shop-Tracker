@@ -1,0 +1,78 @@
+{
+  "entities": {
+    "Drug": {
+      "title": "Drug",
+      "description": "Represents a drug item in the shop inventory.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the drug" },
+        "category": { "type": "string", "description": "Category of the drug (e.g., Antibiotic, Painkiller)" },
+        "costPrice": { "type": "number", "description": "Purchase price per unit" },
+        "sellingPrice": { "type": "number", "description": "Selling price per unit" },
+        "currentStock": { "type": "number", "description": "Current quantity in stock" },
+        "minStockLevel": { "type": "number", "description": "Minimum stock level for alerts" },
+        "expiryDate": { "type": "string", "format": "date", "description": "Expiry date of the current batch" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp" }
+      },
+      "required": ["name", "costPrice", "sellingPrice", "currentStock"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Represents a drug sale transaction.",
+      "type": "object",
+      "properties": {
+        "drugId": { "type": "string", "description": "ID of the drug sold" },
+        "drugName": { "type": "string", "description": "Name of the drug at time of sale" },
+        "quantity": { "type": "number", "description": "Quantity sold" },
+        "unitPrice": { "type": "number", "description": "Selling price per unit at time of sale" },
+        "unitCost": { "type": "number", "description": "Cost price per unit at time of sale" },
+        "totalAmount": { "type": "number", "description": "Total sale amount" },
+        "profit": { "type": "number", "description": "Profit made from this sale" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Time of sale" }
+      },
+      "required": ["drugId", "quantity", "unitPrice", "totalAmount", "profit", "timestamp"]
+    },
+    "InventoryLog": {
+      "title": "InventoryLog",
+      "description": "Represents a stock addition transaction.",
+      "type": "object",
+      "properties": {
+        "drugId": { "type": "string", "description": "ID of the drug" },
+        "quantityAdded": { "type": "number", "description": "Quantity added to stock" },
+        "costPrice": { "type": "number", "description": "Cost price per unit for this batch" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Time of addition" }
+      },
+      "required": ["drugId", "quantityAdded", "costPrice", "timestamp"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Represents a system user and their role.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "attendant"] },
+        "lastActive": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "drugs": {
+      "schema": "Drug",
+      "description": "Collection of drugs in inventory"
+    },
+    "sales": {
+      "schema": "Sale",
+      "description": "Collection of sales transactions"
+    },
+    "inventory_logs": {
+      "schema": "InventoryLog",
+      "description": "Collection of stock addition logs"
+    },
+    "users": {
+      "schema": "User",
+      "description": "Collection of system users"
+    }
+  }
+}

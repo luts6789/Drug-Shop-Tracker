@@ -1,0 +1,140 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: drugs
+    // Fields:
+    //   - name: string (required)
+    //   - category: string (optional)
+    //   - costPrice: number (required, > 0)
+    //   - sellingPrice: number (required, > 0)
+    //   - currentStock: number (required, >= 0)
+    //   - minStockLevel: number (optional)
+    //   - expiryDate: string (optional, ISO 8601)
+    //   - updatedAt: string (required, ISO 8601)
+    //
+    // Collection: sales
+    // Fields:
+    //   - drugId: string (required)
+    //   - drugName: string (required)
+    //   - quantity: number (required, > 0)
+    //   - unitPrice: number (required)
+    //   - unitCost: number (required)
+    //   - totalAmount: number (required)
+    //   - profit: number (required)
+    //   - timestamp: string (required, ISO 8601)
+    //
+    // Collection: inventory_logs
+    // Fields:
+    //   - drugId: string (required)
+    //   - quantityAdded: number (required, > 0)
+    //   - costPrice: number (required)
+    //   - timestamp: string (required, ISO 8601)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        ((exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
+         (request.auth.token.email == "luts6789@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidDrug(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.costPrice is number && data.costPrice > 0 &&
+             data.sellingPrice is number && data.sellingPrice > 0 &&
+             data.currentStock is number && data.currentStock >= 0 &&
+             isValidDateString(data.updatedAt);
+    }
+
+    function isValidSale(data) {
+      return data.drugId is string && data.drugId.size() > 0 &&
+             data.drugName is string && data.drugName.size() > 0 &&
+             data.quantity is number && data.quantity > 0 &&
+             data.unitPrice is number &&
+             data.unitCost is number &&
+             data.totalAmount is number &&
+             data.profit is number &&
+             isValidDateString(data.timestamp);
+    }
+
+    function isValidInventoryLog(data) {
+      return data.drugId is string && data.drugId.size() > 0 &&
+             data.quantityAdded is number && data.quantityAdded > 0 &&
+             data.costPrice is number &&
+             isValidDateString(data.timestamp);
+    }
+
+    function isValidUser(data) {
+      return data.email is string && data.email.size() > 0 &&
+             data.displayName is string &&
+             data.role in ['admin', 'attendant'] &&
+             isValidDateString(data.lastActive);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow create: if isAuthenticated() && request.auth.uid == userId && isValidUser(request.resource.data) && 
+                    (request.resource.data.role == 'attendant' || (request.resource.data.role == 'admin' && request.auth.token.email == "luts6789@gmail.com"));
+      allow update: if isAuthenticated() && (
+        (request.auth.uid == userId && isValidUser(request.resource.data) && request.resource.data.role == resource.data.role) || 
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /drugs/{drugId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidDrug(request.resource.data);
+      allow update: if isAuthenticated() && isValidDrug(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /sales/{saleId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidSale(request.resource.data);
+      allow update: if isAdmin() && isValidSale(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /inventory_logs/{logId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidInventoryLog(request.resource.data);
+      allow update: if isAdmin() && isValidInventoryLog(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Default deny
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}
